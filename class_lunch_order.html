@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班級午餐訂餐系統</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 48px 20px;
+      background: #f5f5f5;
+      color: #222;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    main { width: min(100%, 760px); margin: 0 auto; }
+    .site-name { text-align: center; margin-bottom: 24px; font-size: 18px; }
+    h1, h2 { text-align: center; margin: 24px 0; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 26px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      margin: 0 auto 36px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 20px 14px;
+      text-align: center;
+      font-size: 17px;
+    }
+    th { background: #ededed; font-weight: 600; }
+    .order-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 14px;
+      margin: 0 0 54px;
+    }
+    label { display: grid; gap: 7px; font-size: 16px; }
+    input, select, button {
+      min-height: 42px;
+      padding: 8px 12px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      font: inherit;
+      background: #fff;
+    }
+    button {
+      border: 0;
+      background: #333;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #555; }
+    .empty { color: #777; padding: 28px; }
+    .summary { margin-top: 30px; }
+    .summary p { text-align: right; font-size: 18px; font-weight: 600; }
+    @media (max-width: 520px) {
+      body { padding: 28px 12px; }
+      th, td { padding: 14px 8px; font-size: 15px; }
+      .order-form { align-items: stretch; flex-direction: column; }
+      .order-form label, .order-form input, .order-form select, .order-form button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="site-name">班級午餐訂餐系統</div>
+
+    <section aria-labelledby="menu-title">
+      <h1 id="menu-title">今日菜單</h1>
+      <table>
+        <thead><tr><th>編號</th><th>餐點</th><th>價格</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>排骨便當</td><td>80 元</td></tr>
+          <tr><td>2</td><td>雞腿便當</td><td>85 元</td></tr>
+          <tr><td>3</td><td>素食便當</td><td>70 元</td></tr>
+          <tr><td>4</td><td>滷肉飯</td><td>55 元</td></tr>
+          <tr><td>5</td><td>貢丸湯</td><td>20 元</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="order-title">
+      <h2 id="order-title">訂餐登記</h2>
+      <form class="order-form" id="orderForm">
+        <label>座號
+          <input id="seat" type="number" min="1" max="60" required placeholder="請輸入座號">
+        </label>
+        <label>餐點編號
+          <select id="meal" required>
+            <option value="">請選擇餐點</option>
+            <option value="1">1 - 排骨便當（80 元）</option>
+            <option value="2">2 - 雞腿便當（85 元）</option>
+            <option value="3">3 - 素食便當（70 元）</option>
+            <option value="4">4 - 滷肉飯（55 元）</option>
+            <option value="5">5 - 貢丸湯（20 元）</option>
+          </select>
+        </label>
+        <button type="submit">登記訂餐</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="records-title">
+      <h2 id="records-title">訂餐紀錄</h2>
+      <table>
+        <thead><tr><th>座號</th><th>餐點</th><th>價格</th></tr></thead>
+        <tbody id="records"><tr><td class="empty" colspan="3">目前尚無訂餐紀錄</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">結算報表</h2>
+      <table>
+        <thead><tr><th>訂餐人數</th><th>餐點總數</th><th>應收總金額</th></tr></thead>
+        <tbody><tr><td id="peopleCount">0</td><td id="mealCount">0</td><td id="totalPrice">0 元</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const menu = {
+      1: { name: "排骨便當", price: 80 },
+      2: { name: "雞腿便當", price: 85 },
+      3: { name: "素食便當", price: 70 },
+      4: { name: "滷肉飯", price: 55 },
+      5: { name: "貢丸湯", price: 20 }
+    };
+    const orders = [];
+    const form = document.getElementById("orderForm");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const seat = Number(document.getElementById("seat").value);
+      const mealId = document.getElementById("meal").value;
+      if (!seat || !menu[mealId]) return;
+
+      const existing = orders.findIndex(order => order.seat === seat);
+      const order = { seat, mealId, ...menu[mealId] };
+      if (existing >= 0) {
+        if (!confirm(`座號 ${seat} 已有訂餐紀錄，要更新餐點嗎？`)) return;
+        orders[existing] = order;
+      } else {
+        orders.push(order);
+      }
+      renderOrders();
+      form.reset();
+    });
+
+    function renderOrders() {
+      const tbody = document.getElementById("records");
+      tbody.replaceChildren();
+      if (orders.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 3;
+        cell.className = "empty";
+        cell.textContent = "目前尚無訂餐紀錄";
+      } else {
+        [...orders].sort((a, b) => a.seat - b.seat).forEach(order => {
+          const row = tbody.insertRow();
+          [order.seat, order.name, `${order.price} 元`].forEach(value => {
+            row.insertCell().textContent = value;
+          });
+        });
+      }
+      document.getElementById("peopleCount").textContent = orders.length;
+      document.getElementById("mealCount").textContent = orders.length;
+      document.getElementById("totalPrice").textContent =
+        `${orders.reduce((sum, order) => sum + order.price, 0)} 元`;
+    }
+  </script>
+</body>
+</html>
